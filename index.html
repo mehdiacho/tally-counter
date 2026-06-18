@@ -6,7 +6,16 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Tally — a simple, fast counter. Tap plus or minus. Your count is saved automatically." />
   <title>Tally — Simple Counter</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔢</text></svg>" />
+
+  <!-- PWA: installable web app -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tally" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <style>
     :root {
       --bg: #f1f5f9;
@@ -404,6 +413,13 @@
         }
       });
     })();
+
+    // Register the service worker so Tally works offline and is installable.
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("service-worker.js").catch(function () {});
+      });
+    }
   </script>
 </body>
 </html>
