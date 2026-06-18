@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="Tally — a simple, fast counter. Tap plus or minus. Your count is saved automatically." />
+  <title>Tally — Simple Counter</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔢</text></svg>" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #dbeafe;
+      --minus: #ef4444;
+      --plus: #22c55e;
+      --btn-bg: #f8fafc;
+      --btn-border: #e2e8f0;
+      --shadow: 0 10px 40px -12px rgba(15, 23, 42, 0.25);
+      --ring: rgba(37, 99, 235, 0.35);
+    }
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --panel: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-soft: #1e293b;
+      --minus: #f87171;
+      --plus: #4ade80;
+      --btn-bg: #1e293b;
+      --btn-border: #334155;
+      --shadow: 0 10px 50px -12px rgba(0, 0, 0, 0.6);
+      --ring: rgba(59, 130, 246, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body { height: 100%; margin: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 1.25rem;
+      transition: background 0.3s ease, color 0.3s ease;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-size: 1.05rem;
+    }
+    .brand .dot {
+      width: 0.6rem; height: 0.6rem; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--btn-border);
+      background: var(--panel);
+      color: var(--text);
+      width: 2.5rem; height: 2.5rem;
+      border-radius: 0.75rem;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: grid; place-items: center;
+      transition: transform 0.1s ease, background 0.2s ease;
+    }
+    .icon-btn:hover { background: var(--btn-bg); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .card {
+      background: var(--panel);
+      border-radius: 2rem;
+      box-shadow: var(--shadow);
+      padding: 2.5rem 2rem 2rem;
+      width: min(92vw, 420px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.75rem;
+      transition: background 0.3s ease;
+    }
+
+    .display {
+      text-align: center;
+      width: 100%;
+    }
+    .count {
+      font-size: clamp(4rem, 22vw, 7.5rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.12s cubic-bezier(.34,1.56,.64,1), color 0.2s ease;
+      word-break: break-all;
+    }
+    .count.bump { transform: scale(1.12); }
+    .count.flash-plus { color: var(--plus); }
+    .count.flash-minus { color: var(--minus); }
+    .label {
+      margin-top: 0.5rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      width: 100%;
+      justify-content: center;
+    }
+    .step-btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      width: 5rem; height: 5rem;
+      border-radius: 50%;
+      font-size: 2.5rem;
+      font-weight: 300;
+      line-height: 1;
+      color: #fff;
+      display: grid; place-items: center;
+      transition: transform 0.08s ease, filter 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 8px 20px -6px rgba(0,0,0,0.35);
+    }
+    .step-btn:active { transform: scale(0.9); }
+    .step-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--ring); }
+    .step-btn.minus { background: var(--minus); }
+    .step-btn.plus { background: var(--plus); }
+    .step-btn:disabled { filter: grayscale(0.6) opacity(0.5); cursor: not-allowed; }
+
+    .step-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .step-label { color: var(--muted); font-size: 0.8rem; }
+
+    .footer-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .pill {
+      appearance: none;
+      border: 1px solid var(--btn-border);
+      background: var(--btn-bg);
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+    .pill:active { transform: scale(0.95); }
+
+    .step-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      border: 1px solid var(--btn-border);
+      background: var(--btn-bg);
+      border-radius: 999px;
+      padding: 0.25rem;
+    }
+    .step-control button {
+      appearance: none; border: none; background: transparent;
+      color: var(--text); cursor: pointer;
+      width: 1.75rem; height: 1.75rem; border-radius: 50%;
+      font-size: 1rem; line-height: 1;
+      display: grid; place-items: center;
+    }
+    .step-control button:hover { background: var(--panel); color: var(--accent); }
+    .step-control input {
+      width: 2.5rem; text-align: center; border: none; background: transparent;
+      color: var(--text); font-size: 0.9rem; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+    }
+    .step-control input::-webkit-outer-spin-button,
+    .step-control input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .step-control input:focus { outline: none; }
+    .step-control .cap { color: var(--muted); font-size: 0.72rem; padding: 0 0.4rem 0 0.2rem; }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: center;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+    .hint kbd {
+      background: var(--btn-bg);
+      border: 1px solid var(--btn-border);
+      border-bottom-width: 2px;
+      border-radius: 0.35rem;
+      padding: 0.05rem 0.4rem;
+      font-size: 0.72rem;
+      font-family: inherit;
+    }
+
+    @media (max-width: 360px) {
+      .step-btn { width: 4.25rem; height: 4.25rem; font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span> Tally</div>
+    <button class="icon-btn" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">🌙</button>
+  </header>
+
+  <main class="card">
+    <div class="display">
+      <div class="count" id="count" aria-live="polite">0</div>
+      <div class="label" id="statusLabel">Count</div>
+    </div>
+
+    <div class="controls">
+      <div class="step-wrap">
+        <button class="step-btn minus" id="minus" aria-label="Decrease">−</button>
+        <span class="step-label">Minus</span>
+      </div>
+      <div class="step-wrap">
+        <button class="step-btn plus" id="plus" aria-label="Increase">+</button>
+        <span class="step-label">Plus</span>
+      </div>
+    </div>
+
+    <div class="footer-row">
+      <div class="step-control" title="Amount added or subtracted each tap">
+        <button id="stepDown" aria-label="Decrease step">−</button>
+        <input id="stepInput" type="number" min="1" value="1" aria-label="Step amount" />
+        <button id="stepUp" aria-label="Increase step">+</button>
+        <span class="cap">step</span>
+      </div>
+      <button class="pill" id="reset">↺ Reset</button>
+    </div>
+  </main>
+
+  <p class="hint">
+    Tip: use <kbd>↑</kbd>/<kbd>+</kbd> to add, <kbd>↓</kbd>/<kbd>−</kbd> to subtract, <kbd>R</kbd> to reset.
+    Your count is saved on this device automatically.
+  </p>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var KEY = "tally.count";
+      var STEP_KEY = "tally.step";
+      var THEME_KEY = "tally.theme";
+
+      var countEl = document.getElementById("count");
+      var plusBtn = document.getElementById("plus");
+      var minusBtn = document.getElementById("minus");
+      var resetBtn = document.getElementById("reset");
+      var stepInput = document.getElementById("stepInput");
+      var stepUp = document.getElementById("stepUp");
+      var stepDown = document.getElementById("stepDown");
+      var themeToggle = document.getElementById("themeToggle");
+      var statusLabel = document.getElementById("statusLabel");
+
+      function load(key, fallback) {
+        try {
+          var v = localStorage.getItem(key);
+          return v === null ? fallback : v;
+        } catch (e) { return fallback; }
+      }
+      function save(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) {}
+      }
+
+      var count = parseInt(load(KEY, "0"), 10) || 0;
+      var step = Math.max(1, parseInt(load(STEP_KEY, "1"), 10) || 1);
+
+      // Theme: stored preference, else system preference.
+      var storedTheme = load(THEME_KEY, null);
+      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var theme = storedTheme || (prefersDark ? "dark" : "light");
+      applyTheme(theme);
+
+      stepInput.value = step;
+      render(0);
+
+      function applyTheme(t) {
+        document.documentElement.setAttribute("data-theme", t);
+        themeToggle.textContent = t === "dark" ? "☀️" : "🌙";
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", t === "dark" ? "#0b1120" : "#f1f5f9");
+      }
+
+      function render(direction) {
+        countEl.textContent = count;
+        statusLabel.textContent = count === 1 || count === -1 ? "Count" : "Count";
+
+        // Animate the bump + flash.
+        countEl.classList.remove("bump", "flash-plus", "flash-minus");
+        // Force reflow so the animation re-triggers.
+        void countEl.offsetWidth;
+        countEl.classList.add("bump");
+        if (direction > 0) countEl.classList.add("flash-plus");
+        else if (direction < 0) countEl.classList.add("flash-minus");
+        setTimeout(function () {
+          countEl.classList.remove("bump", "flash-plus", "flash-minus");
+        }, 180);
+
+        if (direction !== 0 && "vibrate" in navigator) {
+          try { navigator.vibrate(10); } catch (e) {}
+        }
+      }
+
+      function change(delta) {
+        count += delta;
+        save(KEY, String(count));
+        render(delta > 0 ? 1 : -1);
+      }
+
+      function setStep(n) {
+        step = Math.max(1, n || 1);
+        stepInput.value = step;
+        save(STEP_KEY, String(step));
+      }
+
+      plusBtn.addEventListener("click", function () { change(step); });
+      minusBtn.addEventListener("click", function () { change(-step); });
+
+      resetBtn.addEventListener("click", function () {
+        if (count !== 0) {
+          count = 0;
+          save(KEY, "0");
+          render(0);
+        }
+      });
+
+      stepUp.addEventListener("click", function () { setStep(step + 1); });
+      stepDown.addEventListener("click", function () { setStep(step - 1); });
+      stepInput.addEventListener("change", function () {
+        setStep(parseInt(stepInput.value, 10));
+      });
+      stepInput.addEventListener("blur", function () {
+        setStep(parseInt(stepInput.value, 10));
+      });
+
+      themeToggle.addEventListener("click", function () {
+        theme = theme === "dark" ? "light" : "dark";
+        applyTheme(theme);
+        save(THEME_KEY, theme);
+      });
+
+      document.addEventListener("keydown", function (e) {
+        var tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT") return; // don't hijack the step field
+
+        switch (e.key) {
+          case "ArrowUp":
+          case "+":
+          case "=":
+            e.preventDefault(); change(step); break;
+          case "ArrowDown":
+          case "-":
+          case "_":
+            e.preventDefault(); change(-step); break;
+          case "r":
+          case "R":
+            e.preventDefault();
+            if (count !== 0) { count = 0; save(KEY, "0"); render(0); }
+            break;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
